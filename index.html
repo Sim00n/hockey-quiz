@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NHL Numbers Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arena-night, punchy, quick reps
+   IDEA: the back of the selected team's home sweater hanging in the locker stall
+   PICTURE: a big jersey in team colours with shoulder yoke and hem stripes, the number (or a ?) stitched on
+   COLOUR and TYPE: black ground, accent swaps per team; Saira Condensed numbers, Barlow body
+   LAYOUT: small title + scoreboard, team switcher, jersey hero, answer controls, study roster below */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#0e0e0f);--panel:light-dark(#ffffff,#1a1a1c);--ink:light-dark(#141414,#f2efe9);--mute:light-dark(#5d5a55,#a7a29a);--line:light-dark(#ddd6cb,#2c2b2a);--or:#f47a38;--on:#140a04;--ok:#3f9b5b;--bad:#d8432f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:980px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font:800 clamp(32px,5vw,46px)/1.05 "Saira Condensed",sans-serif;margin:0;text-wrap:balance}
+h1 span{color:var(--or)}
+.board{display:flex;gap:6px}
+.stat{background:#000;color:#f2efe9;border-radius:8px;padding:6px 14px;text-align:center;min-width:72px}
+.stat b{display:block;font:800 28px/1 "Saira Condensed",sans-serif;color:var(--hi,var(--or))}
+.stat small{font-size:13px;color:#bdb6aa}
+.teams{display:flex;gap:8px;margin:20px 0 0;overflow-x:auto;padding-bottom:4px}
+.team{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px 0 8px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.team i{width:30px;height:30px;border-radius:8px;flex:none;box-shadow:inset 0 0 0 1px #0003}
+.team[aria-pressed=true]{border-color:var(--or);box-shadow:0 0 0 2px var(--or)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+button,select,input{font:inherit;color:inherit}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.chip[aria-pressed=true]{background:var(--or);border-color:var(--or);color:var(--on)}
+:focus-visible{outline:3px solid var(--hi,var(--or));outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;margin-top:24px}
+.stall{background:radial-gradient(120% 90% at 50% 0%,#2a2623,#0b0b0c 70%);border-radius:18px;padding:18px 10px 6px;position:relative;box-shadow:inset 0 -30px 60px #0008}
+.stall svg{display:block;width:100%;height:auto;max-height:420px}
+.prompt{font:600 15px/1.3 Barlow,sans-serif;color:var(--mute);margin:0 0 6px}
+.who{font:800 clamp(30px,4.6vw,44px)/1.05 "Saira Condensed",sans-serif;margin:0 0 4px;text-wrap:balance}
+.pos{color:var(--mute);font-weight:600;margin:0 0 18px}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.opt{min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;padding:8px 12px;text-align:left;transition:transform .12s}
+.opt:hover:not(:disabled){border-color:var(--or)}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt:disabled{cursor:default}
+.opts32{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.opts32 .opt{min-height:48px;padding:6px 10px;font-size:14px;line-height:1.15}
+.opts32 .opt b{display:block;font:800 18px/1 "Saira Condensed",sans-serif}
+form.type{display:flex;gap:10px}
+form.type input{width:120px;min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);font:800 30px "Saira Condensed",sans-serif;text-align:center}
+.go{min-height:56px;padding:0 22px;border-radius:12px;border:0;background:var(--or);color:var(--on);font-weight:700;cursor:pointer}
+.fb{min-height:52px;margin:14px 0 0;font-weight:600}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.next{margin-top:4px}
+.ghost{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:44px;padding:0}
+h2{font:800 28px/1.1 "Saira Condensed",sans-serif;margin:0 0 4px}
+.note{color:var(--mute);font-size:14px;margin:0 0 16px}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.card{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.card b{font:800 30px/1 "Saira Condensed",sans-serif;color:var(--hi,var(--or));min-width:44px;text-align:right;flex:none}
+.card span{font-weight:600;line-height:1.2}.card small{display:block;color:var(--mute);font-weight:400}
+.card.miss{border-color:var(--bad)}
+.mhead{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin:24px 0 14px}
+.mhead p{margin:0;color:var(--mute);font-weight:600}
+.mres{font:800 clamp(28px,4vw,40px)/1 "Saira Condensed",sans-serif;color:var(--hi,var(--or))}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.tray{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px;padding:10px;margin:0 0 12px;background:#0b0b0c;border-radius:14px;box-shadow:0 8px 20px -12px #000a;min-height:64px;align-items:center}
+.tray:empty::after{content:"All numbers placed — check your answers.";color:#bdb6aa;font-weight:600;padding:0 6px}
+.tile{flex:none;width:48px;height:44px;border-radius:9px;border:0;background:var(--or);color:var(--on);font:800 22px/44px "Saira Condensed",sans-serif;text-align:center;cursor:grab;touch-action:manipulation;box-shadow:inset 0 -3px 0 #0003}
+.tile.sel{outline:3px solid #fff;outline-offset:2px;transform:translateY(-2px)}
+.mrow{display:flex;align-items:center;gap:10px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:6px 8px 6px 14px;cursor:pointer;text-align:left;width:100%;min-height:58px}
+.mrow span{flex:1;font-weight:600;line-height:1.2}.mrow small{display:block;color:var(--mute);font-weight:400}
+.slot{flex:none;width:56px;height:44px;border-radius:9px;border:2px dashed var(--line);font:800 22px/40px "Saira Condensed",sans-serif;text-align:center}
+.slot.on{border:0;background:var(--or);color:var(--on);line-height:44px}
+.mrow.sel{border-color:var(--or);box-shadow:0 0 0 2px var(--or)}
+.mrow.over{border-color:var(--or);background:color-mix(in srgb,var(--or) 12%,var(--panel))}
+.mrow.ok{border-color:var(--ok)}.mrow.ok .slot{background:var(--ok);color:#fff;border:0}
+.mrow.bad{border-color:var(--bad)}.mrow.bad .slot{background:var(--bad);color:#fff;border:0;line-height:44px}
+.mrow em{font-style:normal;font-weight:700;color:var(--ok);white-space:nowrap}
+.mhint{color:var(--mute);font-size:14px;margin:-6px 0 12px}
+.mfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.dark{background:#0b0b0c;color:#f2efe9;--panel:#1a1a1c;--line:#2c2b2a;--mute:#a7a29a}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}.stall svg{max-height:300px}}
+@media(max-width:420px){.opts{grid-template-columns:minmax(0,1fr)}.stat{min-width:60px;padding:6px 10px}}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}@keyframes pop{0%{transform:scale(.94) rotate(-1.5deg);opacity:.4}100%{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <header>
+    <h1 id="title">Know the <span>Ducks</span> by number</h1>
+    <div class="board" aria-live="polite">
+      <div class="stat"><b id="sc">0/0</b><small>score</small></div>
+      <div class="stat"><b id="st">0</b><small>streak</small></div>
+      <div class="stat"><b id="bs">0</b><small>best</small></div>
+    </div>
+  </header>
+  <div class="teams" role="group" aria-label="Team" id="teams"></div>
+  <div class="tabs" role="group" aria-label="Mode">
+    <button class="chip" data-mode="num" data-set="teams" aria-pressed="true">Number → player</button>
+    <button class="chip" data-mode="name" data-set="teams" aria-pressed="false">Player → number</button>
+    <button class="chip" data-mode="match" data-set="teams" aria-pressed="false">Match them all</button>
+    <button class="chip" data-mode="team4" data-set="stars" aria-pressed="false">Player → team</button>
+    <button class="chip" data-mode="team32" data-set="stars" aria-pressed="false">Pick from all 32</button>
+  </div>
+  <div class="tabs" role="group" aria-label="Positions">
+    <button class="chip" data-grp="all" aria-pressed="true">Everyone</button>
+    <button class="chip" data-grp="F" aria-pressed="false">Forwards</button>
+    <button class="chip" data-grp="D" aria-pressed="false">Defense</button>
+    <button class="chip" data-grp="G" aria-pressed="false">Goalies</button>
+  </div>
+
+  <div id="match" hidden>
+    <div class="mhead">
+      <p id="mstatus" aria-live="polite"></p>
+      <span class="mres" id="mres"></span>
+    </div>
+    <p class="mhint">Tap a number, then a player (or the other way round). Tap a placed number to send it back. On a keyboard: pick a player and type the number, or drag tiles.</p>
+    <div class="tray" id="tray" aria-label="Unplaced numbers"></div>
+    <div class="mgrid" id="mgrid"></div>
+    <div class="mfoot">
+      <button class="go" id="mcheck">Check answers</button>
+      <button class="ghost" id="mnew">Clear and reshuffle</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="stall"><svg id="jersey" viewBox="0 0 400 420" role="img" aria-label="Jersey"></svg></div>
+    <div>
+      <p class="prompt" id="prompt"></p>
+      <p class="who" id="who"></p>
+      <p class="pos" id="pos"></p>
+      <div id="answer"></div>
+      <p class="fb" id="fb" aria-live="polite"></p>
+      <button class="go next" id="next" hidden>Next jersey →</button>
+      <div><button class="ghost" id="reset">Reset score</button></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band dark"><div class="wrap">
+  <h2>Study the roster</h2>
+  <p class="note" id="note"></p>
+  <div class="roster" id="roster"></div>
+</div></div>
+
+<script>
+{
+const R=s=>s.trim().split("\n").map(l=>{const [n,name,p]=l.split("|").map(x=>x.trim());return{n:+n,name,p,g:p==="D"?"D":p==="G"?"G":"F"}});
+const TEAMS={
+ ana:{name:"Anaheim Ducks",short:"Ducks",accent:"#f47a38",hi:"#f47a38",on:"#140a04",body:["#2b2b2d","#111","#050505"],s1:"#f47a38",s2:["#e3c78f","#b9975b","#7d6234"],num:"#f47a38",nameInk:"#f2efe9",
+  roster:R(`91|Leo Carlsson|C
+64|Mikael Granlund|C
+95|Roger McQueen|C
+13|Nikita Nesterenko|C
+25|Ryan Poehling|C
+42|Tim Washe|C
+61|Cutter Gauthier|LW
+18|A.J. Greer|LW
+17|Alex Killorn|LW
+39|Jeff Malott|LW
+48|Nico Myatovic|LW
+28|Judd Caulfield|RW
+12|Sam Colangelo|RW
+40|Nikita Klepov|RW
+45|Beckett Sennecke|RW
+19|Troy Terry|RW
+77|Frank Vatrano|RW
+14|Drew Helleson|D
+55|Tyson Hinds|D
+4|Nick Jensen|D
+2|Jackson LaCombe|D
+67|Tristan Luneau|D
+98|Pavel Mintyukov|D
+34|Travis Mitchell|D
+3|Ian Moore|D
+50|Stian Solberg|D
+47|Noah Warren|D
+31|Laurent Brossoit|G
+1|Lukas Dostal|G
+33|Ville Husso|G
+30|Elijah Neuenschwander|G`)},
+ fla:{name:"Florida Panthers",short:"Panthers",accent:"#d6203a",hi:"#ff5a6e",on:"#fff",body:["#e0283f","#b50f27","#7e0a1b"],s1:"#041e42",s2:["#e3c78f","#b9975b","#7d6234"],num:"#ffffff",stroke:"#041e42",nameInk:"#ffffff",
+  roster:R(`16|Aleksander Barkov|C
+9|Sam Bennett|C
+20|Lars Eller|C
+15|Anton Lundell|C
+27|Eetu Luostarinen|C
+13|Sam Reinhart|C
+23|Carter Verhaeghe|C
+12|Jonah Gadjovich|LW
+14|Bokondji Imama|LW
+63|Brad Marchand|LW
+8|Brady Tkachuk|LW
+19|Matthew Tkachuk|LW
+95|Sandis Vilmanis|LW
+38|Jack Devine|RW
+21|Garnet Hathaway|RW
+79|Cole Schwindt|RW
+26|Uvis Balinskis|D
+5|Aaron Ekblad|D
+42|Gustav Forsling|D
+6|Radko Gudas|D
+3|Seth Jones|D
+7|Dmitry Kulikov|D
+77|Niko Mikkola|D
+31|Cooper Black|G
+25|Jacob Markstrom|G
+40|Akira Schmid|G`)},
+ col:{name:"Colorado Avalanche",short:"Avalanche",accent:"#3d7fc4",hi:"#6aa8e8",on:"#fff",body:["#8a3352","#6f263d","#45152a"],s1:"#236192",s2:["#ffffff","#d9dde0","#a2aaad"],num:"#ffffff",stroke:"#236192",nameInk:"#ffffff",
+  roster:R(`91|Nazem Kadri|C
+17|Parker Kelly|C
+29|Nathan MacKinnon|C
+49|Georgii Merkulov|C
+88|Martin Necas|C
+11|Brock Nelson|C
+10|Nicolas Roy|C
+71|Jaden Schwartz|C
+9|Fedor Svechkov|C
+34|Adam Beckman|LW
+68|Zachary L'Heureux|LW
+92|Gabriel Landeskog|LW
+62|Artturi Lehkonen|LW
+16|Taylor Makar|LW
+13|T.J. Hughes|RW
+25|Logan O'Connor|RW
+84|Brent Burns|D
+28|Alex Gagne|D
+47|Noah Juulsen|D
+27|Brett Kulak|D
+8|Cale Makar|D
+70|Sam Malinski|D
+42|Josh Manson|D
+67|Keaton Middleton|D
+5|Mike Reilly|D
+7|Devon Toews|D
+39|Mackenzie Blackwood|G
+41|Scott Wedgewood|G`)},
+ nyr:{name:"New York Rangers",short:"Rangers",accent:"#2f63d6",hi:"#6d95f0",on:"#fff",body:["#1b4fc4","#0038a8","#00226a"],s1:"#ce1126",s2:["#ffffff","#e6e6e6","#bdbdbd"],num:"#ce1126",stroke:"#ffffff",nameInk:"#ffffff",
+  roster:R(`37|Justin Dowling|C
+15|Glenn Gawdin|C
+42|Noah Laba|C
+73|Matt Rempe|C
+63|Max Sasson|C
+75|Aidan Thompson|C
+90|Joe Veleno|C
+93|Mika Zibanejad|C
+50|Will Cuylle|LW
+24|Tye Kartye|LW
+13|Alexis Lafreniere|LW
+10|J.T. Miller|LW
+38|Adam Sykora|LW
+28|Oliver Bjorkstrand|RW
+49|Jaroslav Chmelar|RW
+16|Pavel Dorofeyev|RW
+94|Gabe Perreault|RW
+14|Taylor Raddysh|RW
+17|Eeli Tolvanen|RW
+27|Marc Del Gaizo|D
+5|Sean Durzi|D
+23|Adam Fox|D
+44|Vladislav Gavrikov|D
+6|Vincent Iorio|D
+60|Scott Morrow|D
+26|Marcus Pettersson|D
+29|Matthew Robertson|D
+4|Braden Schneider|D
+12|Alberts Smits|D
+18|Urho Vaakanainen|D
+33|Dylan Garand|G
+70|Joonas Korpisalo|G
+31|Igor Shesterkin|G
+40|Arvid Soderblom|G`)},
+ wsh:{name:"Washington Capitals",short:"Capitals",accent:"#d6203a",hi:"#ff5a6e",on:"#fff",body:["#e0283f","#c8102e","#8a0b20"],s1:"#041e42",s2:["#ffffff","#e6e6e6","#bdbdbd"],num:"#ffffff",stroke:"#041e42",nameInk:"#ffffff",
+  roster:R(`53|Ethen Frank|C
+22|Boone Jenner|C
+21|Aliaksei Protas|C
+17|Dylan Strome|C
+49|Patrick Thomas|C
+72|Anthony Beauvillier|LW
+80|Pierre-Luc Dubois|LW
+63|Ivan Miroshnichenko|LW
+8|Alex Ovechkin|LW
+62|Ilya Protas|LW
+25|Jordan Kyrou|RW
+9|Ryan Leonard|RW
+34|Justin Sourdif|RW
+89|Alex Tuch|RW
+43|Tom Wilson|RW
+6|Jakob Chychrun|D
+73|Vincent Desharnais|D
+42|Martin Fehervary|D
+44|Cole Hutson|D
+27|Timothy Liljegren|D
+52|Dylan McIlrath|D
+3|Matt Roy|D
+38|Rasmus Sandin|D
+29|Jack St. Ivany|D
+78|Mitchell Gibson|G
+79|Charlie Lindgren|G
+48|Logan Thompson|G`)}
+};
+const LEAGUE=[["ANA","Anaheim Ducks","#111111","#f47a38"],["BOS","Boston Bruins","#111111","#ffb81c"],["BUF","Buffalo Sabres","#003087","#ffb81c"],["CGY","Calgary Flames","#c8102e","#f1be48"],["CAR","Carolina Hurricanes","#ce1126","#111111"],["CHI","Chicago Blackhawks","#cf0a2c","#111111"],["COL","Colorado Avalanche","#6f263d","#236192"],["CBJ","Columbus Blue Jackets","#002654","#ce1126"],["DAL","Dallas Stars","#006847","#8f8f8c"],["DET","Detroit Red Wings","#ce1126","#ffffff"],["EDM","Edmonton Oilers","#041e42","#ff4c00"],["FLA","Florida Panthers","#c8102e","#041e42"],["LAK","Los Angeles Kings","#111111","#a2aaad"],["MIN","Minnesota Wild","#154734","#a6192e"],["MTL","Montreal Canadiens","#af1e2d","#192168"],["NSH","Nashville Predators","#ffb81c","#041e42"],["NJD","New Jersey Devils","#ce1126","#111111"],["NYI","New York Islanders","#00539b","#f47d30"],["NYR","New York Rangers","#0038a8","#ce1126"],["OTT","Ottawa Senators","#c52032","#111111"],["PHI","Philadelphia Flyers","#f74902","#111111"],["PIT","Pittsburgh Penguins","#111111","#fcb514"],["SJS","San Jose Sharks","#006d75","#111111"],["SEA","Seattle Kraken","#001628","#99d9d9"],["STL","St. Louis Blues","#002f87","#fcb514"],["TBL","Tampa Bay Lightning","#002868","#ffffff"],["TOR","Toronto Maple Leafs","#00205b","#ffffff"],["UTA","Utah Mammoth","#1a1a1a","#6cace4"],["VAN","Vancouver Canucks","#00205b","#00843d"],["VGK","Vegas Golden Knights","#333f42","#b4975a"],["WSH","Washington Capitals","#c8102e","#041e42"],["WPG","Winnipeg Jets","#041e42","#ac162c"]].map(([a,name,c1,c2])=>({a,name,c1,c2}));
+const nick=n=>(/(Blue Jackets|Red Wings|Maple Leafs|Golden Knights)$/.exec(n)||[n.split(" ").pop()])[0];
+const LG=Object.fromEntries(LEAGUE.map(t=>[t.a,t]));
+const OWN={ANA:"ana",FLA:"fla",COL:"col",NYR:"nyr",WSH:"wsh"};
+const shade=(h,f)=>"#"+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*f).toString(16).padStart(2,"0")).join("");
+const lum=h=>[1,3,5].reduce((s,i,k)=>s+parseInt(h.slice(i,i+2),16)*[.299,.587,.114][k],0);
+const lighten=h=>"#"+[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16);return Math.round(v+(255-v)*.15).toString(16).padStart(2,"0")}).join("");
+function colorsFor(a){
+  if(OWN[a])return TEAMS[OWN[a]];
+  const t=LG[a],light=lum(t.c1)>150,w=lum(t.c2)>230;
+  return{body:[lighten(t.c1),t.c1,shade(t.c1,.6)],s1:t.c2,s2:["#ffffff","#e6e6e6","#bdbdbd"],
+    num:light?t.c2:"#ffffff",stroke:light?"#ffffff":(w?shade(t.c1,.5):t.c2),nameInk:light?t.c2:"#ffffff"};
+}
+const STARS=`ANA|Leo Carlsson|C
+ANA|Cutter Gauthier|LW
+ANA|Lukas Dostal|G
+BOS|David Pastrnak|RW
+BOS|Charlie McAvoy|D
+BOS|Jeremy Swayman|G
+BUF|Tage Thompson|C
+BUF|Rasmus Dahlin|D
+BUF|Owen Power|D
+CGY|Jonathan Huberdeau|LW
+CGY|Dustin Wolf|G
+CGY|Zayne Parekh|D
+CAR|Sebastian Aho|C
+CAR|Andrei Svechnikov|RW
+CAR|Jaccob Slavin|D
+CAR|Nikolaj Ehlers|LW
+CHI|Connor Bedard|C
+CHI|Patrick Kane|RW
+CHI|Frank Nazar|C
+COL|Nathan MacKinnon|C
+COL|Cale Makar|D
+COL|Martin Necas|C
+COL|Gabriel Landeskog|LW
+CBJ|Zach Werenski|D
+CBJ|Adam Fantilli|C
+CBJ|Matthew Knies|LW
+DAL|Mikko Rantanen|RW
+DAL|Jason Robertson|LW
+DAL|Miro Heiskanen|D
+DAL|Jake Oettinger|G
+DET|Lucas Raymond|RW
+DET|Moritz Seider|D
+DET|Alex DeBrincat|RW
+EDM|Connor McDavid|C
+EDM|Leon Draisaitl|C
+EDM|Evan Bouchard|D
+FLA|Aleksander Barkov|C
+FLA|Matthew Tkachuk|LW
+FLA|Brady Tkachuk|LW
+FLA|Sam Reinhart|C
+LAK|Artemi Panarin|LW
+LAK|Adrian Kempe|RW
+LAK|Drew Doughty|D
+LAK|Kevin Fiala|LW
+MIN|Kirill Kaprizov|LW
+MIN|Quinn Hughes|D
+MIN|Matt Boldy|LW
+MTL|Nick Suzuki|C
+MTL|Cole Caufield|RW
+MTL|Lane Hutson|D
+MTL|Ivan Demidov|RW
+NSH|Filip Forsberg|LW
+NSH|Roman Josi|D
+NSH|Steven Stamkos|C
+NSH|Juuse Saros|G
+NJD|Jack Hughes|C
+NJD|Jesper Bratt|LW
+NJD|Nico Hischier|C
+NJD|Connor Hellebuyck|G
+NYI|Mathew Barzal|C
+NYI|Bo Horvat|C
+NYI|Matthew Schaefer|D
+NYI|Ilya Sorokin|G
+NYR|Igor Shesterkin|G
+NYR|Adam Fox|D
+NYR|Mika Zibanejad|C
+NYR|J.T. Miller|LW
+OTT|Tim Stutzle|C
+OTT|Jake Sanderson|D
+OTT|Linus Ullmark|G
+OTT|Claude Giroux|RW
+PHI|Matvei Michkov|RW
+PHI|Travis Konecny|RW
+PHI|Trevor Zegras|C
+PIT|Sidney Crosby|C
+PIT|Evgeni Malkin|C
+PIT|Erik Karlsson|D
+PIT|Kris Letang|D
+SJS|Macklin Celebrini|C
+SJS|Will Smith|C
+SJS|Michael Misa|C
+SEA|Matty Beniers|C
+SEA|Jordan Eberle|RW
+SEA|Vince Dunn|D
+STL|Robert Thomas|C
+STL|Jordan Binnington|G
+STL|Colton Parayko|D
+STL|Mason McTavish|C
+TBL|Nikita Kucherov|RW
+TBL|Brayden Point|C
+TBL|Andrei Vasilevskiy|G
+TBL|Victor Hedman|D
+TBL|Jake Guentzel|LW
+TOR|Auston Matthews|C
+TOR|William Nylander|RW
+TOR|Gavin McKenna|LW
+TOR|Sergei Bobrovsky|G
+UTA|Clayton Keller|RW
+UTA|Dylan Guenther|RW
+UTA|Logan Cooley|C
+UTA|Mikhail Sergachev|D
+VAN|Elias Pettersson|C
+VAN|Brock Boeser|RW
+VAN|Thatcher Demko|G
+VGK|Jack Eichel|C
+VGK|Mitch Marner|RW
+VGK|Mark Stone|RW
+VGK|Shea Theodore|D
+WSH|Alex Ovechkin|LW
+WSH|Tom Wilson|RW
+WSH|Jordan Kyrou|RW
+WSH|Logan Thompson|G
+WPG|Kyle Connor|LW
+WPG|Mark Scheifele|C
+WPG|Josh Morrissey|D`.trim().split("\n").map((l,i)=>{const [t,name,p]=l.split("|");return{n:1000+i,name,p,t,g:p==="D"?"D":p==="G"?"G":"F"}});
+TEAMS.stars={name:"League Stars",short:"League Stars",stars:true,accent:"#c9a227",hi:"#e3bf4a",on:"#141006",body:["#f6f5f1","#dedcd5","#b3b0a6"],s1:"#1f2a44",s2:["#d9d9d9","#a8a8a8","#7a7a7a"],num:"#1f2a44",stroke:"#ffffff",nameInk:"#1f2a44",roster:STARS};
+const POS={C:"Center",LW:"Left wing",RW:"Right wing",D:"Defense",G:"Goalie"};
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem("dq_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("dq_"+k,JSON.stringify(v))}catch(e){}}};
+let team=store.get("team","ana");if(!TEAMS[team])team="ana";
+let grp=store.get("grp","all");
+const isStars=()=>!!TEAMS[team].stars;
+const MODES={teams:["num","name","match"],stars:["team4","team32"]};
+const setKey=()=>isStars()?"stars":"teams";
+const loadMode=()=>{const m=store.get("mode_"+setKey(),store.get("mode",MODES[setKey()][0]));return MODES[setKey()].includes(m)?m:MODES[setKey()][0]};
+let mode=loadMode();
+let best,missed,right=0,total=0,streak=0,cur=null,last=null,done=false,bag=[];
+const T=()=>TEAMS[team];
+const loadTeam=()=>{best=store.get("best_"+team,0);missed=new Set(store.get("missed_"+team,[]));right=total=streak=0;bag=[];last=null};
+
+const pool=()=>T().roster.filter(x=>grp==="all"||x.g===grp);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function pick(){
+  if(!bag.length){bag=shuffle(pool().slice());
+    // missed players come back sooner
+    const m=bag.filter(x=>missed.has(x.n));bag=[...bag.filter(x=>!missed.has(x.n)),...m];}
+  let x=bag.pop();
+  if(last&&x===last&&bag.length){bag.unshift(x);x=bag.pop()}
+  return x;
+}
+
+function jersey(num,name,c){
+  const t=c||T(),surname=name?name.split(" ").slice(1).join(" ").toUpperCase():"";
+  const fs=String(num).length>2?118:String(num).length>1?150:170;
+  const stroke=t.stroke?t.stroke:"url(#gl)";
+  return `<defs>
+   <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.body[0]}"/><stop offset=".55" stop-color="${t.body[1]}"/><stop offset="1" stop-color="${t.body[2]}"/></linearGradient>
+   <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.s2[0]}"/><stop offset=".5" stop-color="${t.s2[1]}"/><stop offset="1" stop-color="${t.s2[2]}"/></linearGradient>
+   <clipPath id="body"><path id="shape" d="M120 30 Q200 58 280 30 L370 78 L398 200 L332 222 L316 168 L318 404 Q200 418 82 404 L84 168 L68 222 L2 200 L30 78 Z"/></clipPath></defs>
+  <path d="M198 4 v26" stroke="#8a8a8a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M120 30 Q200 -6 280 30" fill="none" stroke="#8a8a8a" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="200" cy="410" rx="150" ry="10" fill="#000" opacity=".5"/>
+  <use href="#shape" fill="url(#cloth)"/>
+  <g clip-path="url(#body)">
+    <path d="M0 110 L120 30 Q200 58 280 30 L400 110 L400 132 L280 60 Q200 88 120 60 L0 132Z" fill="${t.s1}"/>
+    <path d="M0 140 L120 66 Q200 94 280 66 L400 140 L400 150 L280 76 Q200 104 120 76 L0 150Z" fill="url(#gl)"/>
+    <rect x="0" y="186" width="400" height="12" fill="${t.s1}"/><rect x="0" y="202" width="400" height="5" fill="url(#gl)"/>
+    <rect x="70" y="360" width="260" height="14" fill="${t.s1}"/><rect x="70" y="378" width="260" height="5" fill="url(#gl)"/>
+    <path d="M84 168 V404 M316 168 V404" stroke="#000" stroke-width="3" opacity=".4"/>
+  </g>
+  <use href="#shape" fill="none" stroke="#000" stroke-width="3"/>
+  ${surname?`<text x="200" y="166" text-anchor="middle" font-family="Saira Condensed" font-weight="800" font-size="${surname.length>12?24:30}" letter-spacing="3" fill="${t.nameInk}" stroke="#0006" stroke-width="2" paint-order="stroke">${surname}</text>`:""}
+  <text x="200" y="332" text-anchor="middle" font-family="Saira Condensed" font-weight="800" font-size="${fs}" fill="${t.num}" stroke="${stroke}" stroke-width="7" paint-order="stroke" letter-spacing="-4">${num}</text>`;
+}
+
+let mchecked=false,mp=[],asg=[],msel=null,buf="",bufT=null;
+function renderMatch(){
+  mchecked=false;msel=null;buf="";
+  mp=shuffle(pool().slice());asg=mp.map(()=>null);
+  $("mres").textContent="";$("mcheck").textContent="Check answers";
+  mdraw();
+}
+const freeNums=()=>pool().map(x=>x.n).filter(n=>!asg.includes(n)).sort((a,b)=>a-b);
+function mdraw(){
+  $("tray").innerHTML=mchecked?"":freeNums().map(n=>`<button class="tile${msel&&msel.k==="n"&&msel.v===n?" sel":""}" draggable="true" data-v="${n}" aria-label="Number ${n}">${n}</button>`).join("");
+  $("mgrid").innerHTML=mp.map((x,i)=>{
+    const v=asg[i],cls=mchecked?(v===x.n?" ok":" bad"):(msel&&msel.k==="r"&&msel.v===i?" sel":"");
+    return `<button class="mrow${cls}" data-i="${i}" ${mchecked?"disabled":""}><span>${x.name}<small>${POS[x.p]}</small></span>${mchecked&&v!==x.n?`<em>#${x.n}</em>`:""}<b class="slot${v!=null?" on":""}">${v!=null?v:""}</b></button>`}).join("");
+  if(!mchecked){const f=asg.filter(v=>v!=null).length;
+    $("mstatus").textContent=`${f} of ${mp.length} placed`+(msel&&msel.k==="r"?` · placing for ${mp[msel.v].name}`:"");}
+}
+function place(v,i,rowFirst){
+  asg[i]=v;msel=null;
+  if(rowFirst){for(let k=1;k<=mp.length;k++){const j=(i+k)%mp.length;if(asg[j]==null){msel={k:"r",v:j};break}}}
+  mdraw();
+  if(msel){const r=$("mgrid").querySelector(`[data-i="${msel.v}"]`);r&&r.focus({preventScroll:true})}
+}
+$("tray").onclick=e=>{
+  const t=e.target.closest(".tile");if(!t||mchecked)return;const v=+t.dataset.v;
+  if(msel&&msel.k==="r"){place(v,msel.v,true);return}
+  msel=msel&&msel.k==="n"&&msel.v===v?null:{k:"n",v};mdraw();
+};
+$("mgrid").onclick=e=>{
+  const r=e.target.closest(".mrow");if(!r||mchecked)return;const i=+r.dataset.i;
+  if(msel&&msel.k==="n"){place(msel.v,i,false);return}
+  if(asg[i]!=null&&(!msel||e.target.closest(".slot"))){asg[i]=null;msel=null;mdraw();return}
+  msel=msel&&msel.v===i?null:{k:"r",v:i};buf="";mdraw();
+};
+$("tray").addEventListener("dragstart",e=>{const t=e.target.closest(".tile");if(t){e.dataTransfer.setData("text/plain",t.dataset.v);e.dataTransfer.effectAllowed="move"}});
+$("mgrid").addEventListener("dragover",e=>{const r=e.target.closest(".mrow");if(r&&!mchecked){e.preventDefault();document.querySelectorAll(".mrow.over").forEach(x=>x!==r&&x.classList.remove("over"));r.classList.add("over")}});
+$("mgrid").addEventListener("dragleave",e=>{const r=e.target.closest(".mrow");if(r&&!r.contains(e.relatedTarget))r.classList.remove("over")});
+$("mgrid").addEventListener("drop",e=>{const r=e.target.closest(".mrow");if(!r||mchecked)return;e.preventDefault();const v=+e.dataTransfer.getData("text/plain");if(freeNums().includes(v))place(v,+r.dataset.i,false)});
+document.addEventListener("keydown",e=>{
+  if(mode!=="match"||mchecked)return;
+  if(e.key==="Escape"){msel=null;buf="";mdraw();return}
+  if(!msel||msel.k!=="r"||!/^[0-9]$/.test(e.key))return;
+  e.preventDefault();clearTimeout(bufT);buf+=e.key;
+  const free=freeNums().map(String),exact=free.includes(buf),longer=free.some(n=>n.length>buf.length&&n.startsWith(buf));
+  const commit=()=>{if(freeNums().map(String).includes(buf))place(+buf,msel.v,true);buf=""};
+  if(exact&&!longer)commit();else if(!exact&&!longer){buf="";$("mstatus").textContent=`${e.key} isn't an open number`}
+  else bufT=setTimeout(commit,650);
+});
+function checkMatch(){
+  if(mchecked){renderMatch();return}
+  mchecked=true;msel=null;let ok=0;
+  mp.forEach((x,i)=>{if(asg[i]===x.n){ok++;missed.delete(x.n)}else missed.add(x.n)});
+  store.set("missed_"+team,[...missed]);
+  mdraw();
+  $("mres").textContent=`${ok}/${mp.length}`;
+  $("mstatus").textContent=ok===mp.length?"Perfect sheet.":`${mp.length-ok} wrong — correct numbers shown in green.`;
+  $("mcheck").textContent="New round";
+  roster();
+}
+$("mcheck").onclick=checkMatch;$("mnew").onclick=renderMatch;
+
+function render(){
+  const m=mode==="match";$("match").hidden=!m;$("stage").hidden=m;
+  if(m){renderMatch();return}
+  done=false;cur=pick();last=cur;
+  $("fb").textContent="";$("fb").className="fb";$("next").hidden=true;
+  const j=$("jersey");j.classList.remove("pop");void j.getBoundingClientRect();j.classList.add("pop");
+  if(isStars()){
+    j.innerHTML=jersey("?",cur.name);j.setAttribute("aria-label","Jersey for "+cur.name+", team hidden");
+    $("prompt").textContent="Which team does he play for?";$("who").textContent=cur.name;$("pos").textContent=POS[cur.p];
+    let teams;
+    if(mode==="team4"){teams=shuffle([cur.t,...shuffle(LEAGUE.map(t=>t.a).filter(a=>a!==cur.t)).slice(0,3)]);
+      $("answer").innerHTML=`<div class="opts">${teams.map(a=>`<button class="opt" data-t="${a}">${LG[a].name}</button>`).join("")}</div>`;}
+    else{$("answer").innerHTML=`<div class="opts32">${LEAGUE.map(t=>`<button class="opt" data-t="${t.a}"><b>${t.a}</b>${nick(t.name)}</button>`).join("")}</div>`;}
+    $("answer").querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(b.dataset.t===cur.t,b));
+    return;
+  }
+  if(mode==="num"){
+    j.innerHTML=jersey(cur.n,"");j.setAttribute("aria-label","Jersey number "+cur.n);
+    $("prompt").textContent="Whose sweater is this?";$("who").textContent="#"+cur.n;$("pos").textContent="";
+    const all=T().roster,same=all.filter(x=>x!==cur&&x.g===cur.g),other=all.filter(x=>x!==cur&&x.g!==cur.g);
+    const opts=shuffle([cur,...shuffle(same).slice(0,3),...shuffle(other)].slice(0,4));
+    $("answer").innerHTML=`<div class="opts">${opts.map(o=>`<button class="opt" data-n="${o.n}">${o.name}<br><small style="opacity:.75;font-weight:400">${POS[o.p]}</small></button>`).join("")}</div>`;
+    $("answer").querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.n===cur.n,b));
+  }else{
+    j.innerHTML=jersey("?",cur.name);j.setAttribute("aria-label","Jersey for "+cur.name+", number hidden");
+    $("prompt").textContent="What number does he wear?";$("who").textContent=cur.name;$("pos").textContent=POS[cur.p];
+    $("answer").innerHTML=`<form class="type"><input id="guess" inputmode="numeric" pattern="[0-9]*" maxlength="2" aria-label="Jersey number" autocomplete="off"><button class="go">Check</button></form>`;
+    const f=$("answer").querySelector("form"),g=$("guess");g.focus({preventScroll:true});
+    f.onsubmit=e=>{e.preventDefault();if(done){render();return}if(!g.value.trim())return;answer(+g.value===cur.n,null)};
+  }
+}
+
+function answer(ok,btn){
+  if(done)return;done=true;total++;
+  if(ok){right++;streak++;missed.delete(cur.n)}else{streak=0;missed.add(cur.n)}
+  if(streak>best){best=streak;store.set("best_"+team,best)}
+  store.set("missed_"+team,[...missed]);
+  if(isStars()){
+    $("answer").querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(b.dataset.t===cur.t)b.classList.add("ok")});
+    if(!ok&&btn)btn.classList.add("bad");
+    $("jersey").innerHTML=jersey(cur.t,cur.name,colorsFor(cur.t));
+    $("fb").className="fb "+(ok?"ok":"bad");
+    $("fb").textContent=ok?(streak>=5?`Clean. ${streak} in a row.`:"Right on.")+` ${cur.name} plays for the ${LG[cur.t].name}.`:`Nope — ${cur.name} plays for the ${LG[cur.t].name}.`;
+    $("next").hidden=false;$("next").focus({preventScroll:true});
+    score();roster();return;
+  }
+  if(mode==="num"){
+    $("answer").querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(+b.dataset.n===cur.n)b.classList.add("ok")});
+    if(!ok&&btn)btn.classList.add("bad");
+  }else{
+    $("jersey").innerHTML=jersey(cur.n,cur.name);$("guess").disabled=true;
+  }
+  $("fb").className="fb "+(ok?"ok":"bad");
+  $("fb").textContent=ok?(streak>=5?`Clean. ${streak} in a row.`:"Right on.")+` #${cur.n} is ${cur.name}.`:`Nope — #${cur.n} is ${cur.name}.`;
+  $("next").hidden=false;$("next").focus({preventScroll:true});
+  score();roster();
+}
+function score(){$("sc").textContent=right+"/"+total;$("st").textContent=streak;$("bs").textContent=best}
+function roster(){
+  if(isStars()){$("roster").innerHTML=pool().slice().sort((a,b)=>LG[a.t].name.localeCompare(LG[b.t].name)||a.name.localeCompare(b.name)).map(x=>`<div class="card${missed.has(x.n)?" miss":""}"><b>${x.t}</b><span>${x.name}<small>${LG[x.t].name} · ${POS[x.p]}</small></span></div>`).join("");return}
+  $("roster").innerHTML=pool().slice().sort((a,b)=>a.n-b.n).map(x=>`<div class="card${missed.has(x.n)?" miss":""}"><b>${x.n}</b><span>${x.name}<small>${POS[x.p]}</small></span></div>`).join("");
+}
+function theme(){
+  const t=T(),r=document.documentElement.style;
+  r.setProperty("--or",t.accent);r.setProperty("--hi",t.hi);r.setProperty("--on",t.on);
+  const h=$("title");h.textContent="";
+  if(t.stars){h.append("Know where the ");const sp=document.createElement("span");sp.textContent="stars";h.append(sp," play");
+    $("note").textContent=`${STARS.length} of the best-known players from all 32 teams, checked against current rosters in late November 2026. Players you've missed are outlined in red.`;}
+  else{h.append("Know the ");const sp=document.createElement("span");sp.textContent=t.short;h.append(sp," by number");
+    $("note").textContent=`${t.name} numbers per ESPN's roster, late November 2026. Players you've missed are outlined in red.`;}
+}
+$("teams").innerHTML=Object.entries(TEAMS).map(([k,t])=>`<button class="team" data-team="${k}" aria-pressed="false"><i style="background:linear-gradient(135deg,${t.body[1]} 0 55%,${t.s1} 55% 75%,${t.s2[1]} 75%)"></i>${t.short}</button>`).join("");
+function sync(){
+  document.querySelectorAll("[data-team]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.team===team));
+  document.querySelectorAll("[data-mode]").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.mode===mode);b.hidden=b.dataset.set!==setKey()});
+  document.querySelectorAll("[data-grp]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.grp===grp));
+}
+document.querySelectorAll("[data-team]").forEach(b=>b.onclick=()=>{if(b.dataset.team===team)return;team=b.dataset.team;store.set("team",team);mode=loadMode();loadTeam();theme();sync();score();roster();render()});
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;store.set("mode_"+setKey(),mode);sync();render()});
+document.querySelectorAll("[data-grp]").forEach(b=>b.onclick=()=>{grp=b.dataset.grp;store.set("grp",grp);bag=[];sync();roster();render()});
+$("next").onclick=render;
+$("reset").onclick=()=>{right=total=streak=0;best=0;missed.clear();store.set("best_"+team,0);store.set("missed_"+team,[]);score();roster()};
+document.addEventListener("keydown",e=>{
+  if(mode==="match")return;
+  if(e.target.tagName==="INPUT"&&!done)return;
+  if((mode==="num"||mode==="team4")&&!done&&/^[1-4]$/.test(e.key)){const b=$("answer").querySelectorAll(".opt")[+e.key-1];b&&b.click()}
+  else if(done&&e.key==="Enter"&&document.activeElement!==$("next")){e.preventDefault();render()}
+});
+loadTeam();theme();sync();score();roster();render();
+}
+</script>
+</body>
+</html>
