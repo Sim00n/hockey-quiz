@@ -22,7 +22,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system
 header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
 h1{font:800 clamp(32px,5vw,46px)/1.05 "Saira Condensed",sans-serif;margin:0;text-wrap:balance}
 h1 span{color:var(--or)}
-.board{display:flex;gap:6px}
+.board{display:flex;gap:6px;align-items:stretch}
+.stats{display:flex;gap:6px}
+.rst{min-width:72px;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer;padding:0 12px}
+.rst:hover{border-color:var(--bad);color:var(--bad)}
+.rst.arm{background:var(--bad);border-color:var(--bad);color:#fff}
+.shead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.shead h2{margin:0}
+.dark .chip{background:#1a1a1c;border-color:#3a3937;color:#f2efe9}
+.dark.closed{padding-block:18px}
 .stat{background:#000;color:#f2efe9;border-radius:8px;padding:6px 14px;text-align:center;min-width:72px}
 .stat b{display:block;font:800 28px/1 "Saira Condensed",sans-serif;color:var(--hi,var(--or))}
 .stat small{font-size:13px;color:#bdb6aa}
@@ -93,10 +101,13 @@ h2{font:800 28px/1.1 "Saira Condensed",sans-serif;margin:0 0 4px}
 <div class="band"><div class="wrap">
   <header>
     <h1 id="title">Know the <span>Ducks</span> by number</h1>
-    <div class="board" aria-live="polite">
-      <div class="stat"><b id="sc">0/0</b><small>score</small></div>
-      <div class="stat"><b id="st">0</b><small>streak</small></div>
-      <div class="stat"><b id="bs">0</b><small>best</small></div>
+    <div class="board">
+      <div class="stats" aria-live="polite">
+        <div class="stat"><b id="sc">0/0</b><small>score</small></div>
+        <div class="stat"><b id="st">0</b><small>streak</small></div>
+        <div class="stat"><b id="bs">0</b><small>best</small></div>
+      </div>
+      <button class="rst" id="reset" title="Resets score, best streak and missed players for this set">Reset</button>
     </div>
   </header>
   <div class="teams" role="group" aria-label="Team" id="teams"></div>
@@ -137,15 +148,19 @@ h2{font:800 28px/1.1 "Saira Condensed",sans-serif;margin:0 0 4px}
       <div id="answer"></div>
       <p class="fb" id="fb" aria-live="polite"></p>
       <button class="go next" id="next" hidden>Next jersey →</button>
-      <div><button class="ghost" id="reset">Reset score</button></div>
     </div>
   </div>
 </div></div>
 
 <div class="band dark"><div class="wrap">
-  <h2>Study the roster</h2>
-  <p class="note" id="note"></p>
-  <div class="roster" id="roster"></div>
+  <div class="shead">
+    <h2>Study the roster</h2>
+    <button class="chip stog" id="stog" aria-expanded="true" aria-controls="sbody">Hide roster</button>
+  </div>
+  <div id="sbody">
+    <p class="note" id="note"></p>
+    <div class="roster" id="roster"></div>
+  </div>
 </div></div>
 
 <script>
@@ -623,7 +638,19 @@ document.querySelectorAll("[data-team]").forEach(b=>b.onclick=()=>{if(b.dataset.
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;store.set("mode_"+setKey(),mode);sync();render()});
 document.querySelectorAll("[data-grp]").forEach(b=>b.onclick=()=>{grp=b.dataset.grp;store.set("grp",grp);bag=[];sync();roster();render()});
 $("next").onclick=render;
-$("reset").onclick=()=>{right=total=streak=0;best=0;missed.clear();store.set("best_"+team,0);store.set("missed_"+team,[]);score();roster()};
+let armT=null;
+$("reset").onclick=()=>{
+  const b=$("reset");
+  if(!b.classList.contains("arm")){b.classList.add("arm");b.textContent="Sure?";clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove("arm");b.textContent="Reset"},3000);return}
+  clearTimeout(armT);b.classList.remove("arm");b.textContent="Reset";
+  right=total=streak=0;best=0;missed.clear();store.set("best_"+team,0);store.set("missed_"+team,[]);score();roster();
+};
+function studyView(open){
+  $("sbody").hidden=!open;$("stog").textContent=open?"Hide roster":"Show roster";$("stog").setAttribute("aria-expanded",open);
+  $("sbody").closest(".band").classList.toggle("closed",!open);store.set("study",open);
+}
+$("stog").onclick=()=>studyView($("sbody").hidden);
+studyView(store.get("study",true));
 document.addEventListener("keydown",e=>{
   if(mode==="match")return;
   if(e.target.tagName==="INPUT"&&!done)return;
